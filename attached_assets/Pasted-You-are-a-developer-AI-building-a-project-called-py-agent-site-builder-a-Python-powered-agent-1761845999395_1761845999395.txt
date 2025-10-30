@@ -1,0 +1,119 @@
+You are a developer AI building a project called **py-agent-site-builder** — a Python-powered, agentic, GenAI-driven website generator inspired by Bolt.mew.
+
+Goal:
+Create a system that takes a natural language instruction (e.g., "make a website for a calculator", "build a todo app", "create a landing page for a bakery"), and then **auto-generates the complete codebase** for that website — frontend, backend, and logic — in the workspace.  
+All core agentic and LLM logic must be written in **Python**, wrapped in **FastAPI**, and the frontend must use **Vanilla JavaScript** (no frameworks, no TypeScript).
+
+---
+
+### 🧠 Core Requirements
+1. **Backend (Python + FastAPI)**
+   - Directory: `backend/`
+   - Responsibilities:
+     - Wraps a Gemini LLM API using `GEMINI_API_KEY` (no OpenAI).
+     - Contains:
+       - `llm.py` → defines base `LLM` class and two adapters:
+         - `GeminiAdapter`: uses `GEMINI_API_KEY` (implement as a stub or real call).
+         - `TemplateAdapter`: offline fallback that produces deterministic HTML/JS templates.
+       - `agent.py` → contains an agent loop that:
+         - Reads the user’s instruction.
+         - Plans out what files to create (HTML, JS, CSS, backend stub, README).
+         - Calls the LLM (GeminiAdapter or TemplateAdapter) to generate each file’s content.
+         - Writes files into `generated/<project_name>/`.
+         - Logs the plan and results.
+       - `main.py` → FastAPI app exposing endpoints:
+         - `POST /generate` — accepts `{ "instruction": "string", "project_name": "string" }`
+           - Generates files for that app.
+           - Returns JSON: `{ "files": [...], "plan": "...", "previews": {...} }`
+         - `GET /health` — returns `{ "status": "ok" }`.
+     - Use `pydantic` models for requests/responses.
+     - Dependencies: `fastapi`, `uvicorn`, `jinja2`, `pydantic`, `pytest`, and optionally `google-generativeai` if Gemini SDK available.
+
+2. **Frontend (Vanilla JavaScript)**
+   - Directory: `frontend/`
+   - Files:
+     - `index.html`: Input box + button to send instructions to backend.
+     - `app.js`: Uses `fetch` to POST the instruction to FastAPI `/generate`.
+     - `style.css`: Simple modern styling.
+   - Behavior:
+     - User types an instruction (e.g., "Build me a blog homepage").
+     - Click "Generate".
+     - Frontend calls `/generate`, gets JSON response with created file list and previews.
+     - Displays results in a `<pre>` block or dynamically generates an iframe preview if `index.html` exists in the returned files.
+   - Keep it lightweight: no bundlers, no React, no build step.
+
+3. **Template System**
+   - Folder: `templates/`
+   - Includes starter templates for:
+     - Landing page
+     - Calculator
+     - Todo app
+     - Simple backend API
+   - Uses Jinja2 or string formatting to substitute variables and build files.
+
+4. **File Output**
+   - Generated projects go in `generated/<project_name>/`.
+   - Before overwriting, create backups: `<filename>.bak.TIMESTAMP`.
+   - Log actions in `logs/agent.log`.
+
+5. **Testing & Examples**
+   - Include `tests/test_generate.py` that:
+     - Calls `/generate` with a test instruction (e.g., "create a website for a calculator").
+     - Asserts at least `index.html` and `app.js` exist.
+   - Provide example output in `last_run_result.json`.
+
+6. **Docs**
+   - `README.md` — setup, environment, run instructions.
+   - `DEV_GUIDE.md` — explains:
+     - Agent flow (planning → generation → writing → response).
+     - How to swap between GeminiAdapter and TemplateAdapter.
+     - How to add new templates.
+
+7. **Run Instructions**
+   - Set environment variable:
+     ```
+     GEMINI_API_KEY=your_api_key_here
+     ```
+   - Start FastAPI:
+     ```
+     uvicorn backend.main:app --reload --host 0.0.0.0 --port 3000
+     ```
+   - Open `frontend/index.html` in Replit’s webview or browser.
+   - Enter: “Build a website for a calculator” or any other instruction.
+
+---
+
+### 💡 Technical Notes
+- Entire LLM + agent logic must be in Python (no JS/TS logic).
+- Frontend must only use `fetch` to call the FastAPI.
+- Never use TypeScript or OpenAI APIs.
+- Must handle any arbitrary instruction the user provides, not just calculators.
+- Fallback behavior: if `GEMINI_API_KEY` missing, use deterministic template generator.
+
+---
+
+### ✅ Test Workflow
+After scaffolding:
+1. Call `/generate` with an instruction (e.g., "Create a website for a quiz app").
+2. System should:
+   - Generate files under `generated/quiz-app/`.
+   - Return JSON summary with file previews.
+   - Write `last_run_result.json` at root.
+3. Output should show dynamic website files (HTML, CSS, JS, and backend.py stub).
+
+If any error occurs:
+- Write logs to `last_error.log`.
+- Still return a JSON response with an `"error"` field.
+
+---
+
+### 🔒 Summary
+- LLM: GeminiAdapter via `GEMINI_API_KEY`  
+- Fallback: TemplateAdapter (offline)  
+- Backend: Python (FastAPI)  
+- Frontend: Vanilla JavaScript (HTML + JS + CSS)  
+- Output: Full website code generated per user instruction  
+- No TypeScript, No OpenAI.  
+- Fully functional in Replit environment.
+
+-- End of instructions for Replit AI --
