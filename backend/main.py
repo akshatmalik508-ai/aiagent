@@ -1,7 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from pydantic import BaseModel, Field
 from typing import Dict, List, Any, Optional
 import logging
@@ -75,12 +75,8 @@ def get_agent(use_gemini: bool = True) -> WebsiteAgent:
 
 @app.get("/", include_in_schema=False)
 async def root():
-    """Root endpoint redirects to docs"""
-    return {
-        "message": "Welcome to py-agent-site-builder API",
-        "docs": "/docs",
-        "health": "/health"
-    }
+    """Serve the frontend application"""
+    return FileResponse("frontend/index.html")
 
 
 @app.get("/health", response_model=HealthResponse)
